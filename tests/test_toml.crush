@@ -1,0 +1,64 @@
+import toml { toml_parse, toml_stringify, toml_get }
+import crush_test { suite_new, suite_test, suite_covers, suite_run, assert_eq, assert_true, assert_false, assert_contains }
+
+fn main() {
+    let s = suite_new("toml.crush", "tests/test_toml.crush")
+    suite_covers(s, "toml_parse")
+    suite_covers(s, "toml_stringify")
+    suite_covers(s, "toml_get")
+
+    suite_test(s, "scalars, comments, escapes, and literal strings", || {
+        let src = "# header comment\nname = \"hello\\nworld\" # trailing\nlit = 'C:\\raw\\path'\ncount = 1_000\nneg = -42\npi = 3.14\nenabled = true\ndisabled = false\n"
+        let r = toml_parse(src)
+        assert_true(r.ok, "parse ok: " + r.error)
+        let d = r.value
+        assert_eq(d.name, "hello\nworld", "basic string escape")
+        assert_eq(d.lit, "C:\\raw\\path", "literal string")
+        assert_eq(d.count, 1000, "underscore int")
+        assert_eq(d.neg, -42, "negative int")
+        assert_eq(d.pi, 3.14, "float")
+        assert_eq(d.enabled, true, "bool true")
+        assert_eq(d.disabled, false, "bool false")
+    })
+
+    suite_test(s, "multiline arrays, inline tables, and dotted keys", || {
+        let src = "a.b.c = 99\ninline = { name = \"facet\", ver = 3 }\nitems = [\n  \"one\", # comment\n  \"two\",\n  \"three\",\n]\n"
+        let r = toml_parse(src)
+        assert_true(r.ok, "parse ok: " + r.error)
+        assert_eq(toml_get(r.value, "a.b.c").value, 99, "dotted key")
+        assert_eq(toml_get(r.value, "inline.name").value, "facet", "inline table str")
+        assert_eq(toml_get(r.value, "inline.ver").value, 3, "inline table int")
+        assert_eq(r.value.items, ["one", "two", "three"], "multiline array")
+    })
+
+    suite_test(s, "capsule.toml with [tables] and [[dependencies]]", || {
+        let src = "[capsule]\nname = \"myapp\"\nversion = \"0.1.0\"\n\n[capabilities]\nrequired = [\n  \"crypto.sha256\",\n  \"crypto.random\",\n]\n\n[[dependencies]]\nname = \"facet\"\npath = \"../facet\"\n\n[[dependencies]]\nname = \"crush-test\"\npath = \"../crush-test\"\n"
+        let r = toml_parse(src)
+        assert_true(r.ok, "parse ok: " + r.error)
+        assert_eq(toml_get(r.value, "capsule.name").value, "myapp", "capsule name")
+        assert_eq(toml_get(r.value, "capabilities.required").value, ["crypto.sha256", "crypto.random"], "required caps")
+        assert_eq(len(r.value.dependencies), 2, "2 dependencies")
+        assert_eq(r.value.dependencies[0].name, "facet", "dep 0")
+        assert_eq(r.value.dependencies[1].name, "crush-test", "dep 1")
+    })
+
+    suite_test(s, "toml_stringify round-trip", || {
+        let doc = {"schema_version": "1.0", "min_epoch": 2, "global_deny": ["crypto.legacy*"], "capsule": {"name": "demo", "ok": true}, "dependencies": [{"name": "facet", "path": "../facet"}, {"name": "toml", "path": "../toml-crush"}]}
+        let emitted = toml_stringify(doc)
+        assert_contains(emitted, "[capsule]", "has [capsule]")
+        assert_contains(emitted, "[[dependencies]]", "has [[dependencies]]")
+        let reparsed = toml_parse(emitted)
+        assert_true(reparsed.ok, "reparse ok: " + reparsed.error)
+        assert_eq(reparsed.value, doc, "round-trip equality")
+    })
+
+    suite_test(s, "malformed TOML returns ok=false with error", || {
+        let bad = toml_parse("broken line without equals\n")
+        assert_false(bad.ok, "expected failure")
+        assert_contains(bad.error, "expected key = value", "error message")
+        let missing = toml_get({"a": 1}, "a.b.c")
+        assert_false(missing.ok, "missing path returns ok=false")
+    })
+
+    suite_run(s, "text", "")
+}

@@ -1,0 +1,11 @@
+[capsule]
+name        = "toml"
+version     = "0.1.0"
+description = "Pure-Crush TOML parser and emitter (zero capabilities): tables, [[array_of_tables]], inline tables, multiline arrays, dotted keys."
+entry       = "src/toml.crush"
+language    = "crush"
+category    = "library"
+
+[capabilities]
+required = []
+optional = []
