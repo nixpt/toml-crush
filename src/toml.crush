@@ -20,7 +20,7 @@ fn err_res(msg) {
     return {"ok": false, "value": {}, "error": msg}
 }
 
-fn map_has(m, key) {
+pub fn map_has(m, key) {
     let ks = collections.keys(m)
     for i in 0..len(ks) {
         if ks[i] == key {
