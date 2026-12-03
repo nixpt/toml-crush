@@ -498,7 +498,7 @@ fn set_at_path(target, path, val) {
     cur[last] = val
 }
 
-fn toml_parse(text) {
+pub fn toml_parse(text) {
     let doc = {}
     let cur_table = doc
     let norm = str.replace(text, "\r\n", "\n")
@@ -557,7 +557,7 @@ fn toml_parse(text) {
 
 // --- Lookup Helper ----------------------------------------------------------
 
-fn toml_get(doc, dotted_path) {
+pub fn toml_get(doc, dotted_path) {
     let segs = str.split(dotted_path, ".")
     let cur = doc
     for i in 0..len(segs) {
@@ -683,7 +683,7 @@ fn emit_table(lines, prefix, tbl) {
     }
 }
 
-fn toml_stringify(doc) {
+pub fn toml_stringify(doc) {
     let lines = []
     emit_table(lines, "", doc)
     return str.join(lines, "\n") + "\n"
