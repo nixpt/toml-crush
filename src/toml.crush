@@ -293,10 +293,10 @@ fn parse_key_segment(raw) {
     if n == 0 {
         throw "empty key segment"
     }
-    if str.starts_with(s, "\"") == 1 && str.ends_with(s, "\"") == 1 && n >= 2 {
+    if str.starts_with(s, "\"") && str.ends_with(s, "\"") && n >= 2 {
         return unescape_basic_string(str.substring(s, 1, n - 1))
     }
-    if str.starts_with(s, "'") == 1 && str.ends_with(s, "'") == 1 && n >= 2 {
+    if str.starts_with(s, "'") && str.ends_with(s, "'") && n >= 2 {
         return str.substring(s, 1, n - 1)
     }
     for i in 0..n {
@@ -362,16 +362,16 @@ fn parse_value(raw) {
     }
     let out = {"v": 0}
     // Basic string
-    if str.starts_with(s, "\"") == 1 {
-        if n < 2 || str.ends_with(s, "\"") != 1 {
+    if str.starts_with(s, "\"") {
+        if n < 2 || !str.ends_with(s, "\"") {
             throw "unterminated string: " + s
         }
         out["v"] = unescape_basic_string(str.substring(s, 1, n - 1))
         return out["v"]
     }
     // Literal string
-    if str.starts_with(s, "'") == 1 {
-        if n < 2 || str.ends_with(s, "'") != 1 {
+    if str.starts_with(s, "'") {
+        if n < 2 || !str.ends_with(s, "'") {
             throw "unterminated literal string: " + s
         }
         out["v"] = str.substring(s, 1, n - 1)
@@ -387,8 +387,8 @@ fn parse_value(raw) {
         return out["v"]
     }
     // Array
-    if str.starts_with(s, "[") == 1 {
-        if str.ends_with(s, "]") != 1 {
+    if str.starts_with(s, "[") {
+        if !str.ends_with(s, "]") {
             throw "unterminated array: " + s
         }
         let inner = str.trim(str.substring(s, 1, n - 1))
@@ -406,8 +406,8 @@ fn parse_value(raw) {
         return out["v"]
     }
     // Inline table
-    if str.starts_with(s, "{") == 1 {
-        if str.ends_with(s, "}") != 1 {
+    if str.starts_with(s, "{") {
+        if !str.ends_with(s, "}") {
             throw "unterminated inline table: " + s
         }
         let inner = str.trim(str.substring(s, 1, n - 1))
@@ -513,14 +513,14 @@ fn toml_parse(text) {
                 continue
             }
             // [[array_of_tables]]
-            if str.starts_with(line, "[[") == 1 && str.ends_with(line, "]]") == 1 {
+            if str.starts_with(line, "[[") && str.ends_with(line, "]]") {
                 let hdr = str.substring(line, 2, str.len(line) - 2)
                 let path = parse_key_path(hdr)
                 cur_table = append_array_table(doc, path)
                 continue
             }
             // [table]
-            if str.starts_with(line, "[") == 1 && str.ends_with(line, "]") == 1 {
+            if str.starts_with(line, "[") && str.ends_with(line, "]") {
                 let hdr = str.substring(line, 1, str.len(line) - 1)
                 let path = parse_key_path(hdr)
                 cur_table = ensure_table(doc, path)
