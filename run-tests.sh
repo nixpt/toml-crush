@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-CRUSH_RUN="${CRUSH_RUN:-/workspace/bin/release/crush-run}"
+CRUSH_RUN="${CRUSH_RUN:-crush-run}"
 CRUSH_TEST_SRC="${CRUSH_TEST_SRC:-$ROOT/../crush-test/src}"
 
 echo "=== 1. Zero-capability audit on src/toml.crush ==="
@@ -20,7 +20,7 @@ echo "=== 2. Running tests/test_toml.crush (powered by crush-test) ==="
 
 echo ""
 echo "=== 3. crush-pkg check ==="
-(cd "$ROOT" && /workspace/bin/release/crush-pkg check)
+(cd "$ROOT" && "${CRUSH_PKG:-crush-pkg}" check)
 
 echo ""
 echo "ALL TOML-CRUSH CHECKS PASSED."
